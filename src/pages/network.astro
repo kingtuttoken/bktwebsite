@@ -1,8 +1,4 @@
----
-const feedURL = 'https://nobodyknows-ai.33alienguru.workers.dev/latest';
-const title = 'NobodyKnows AI · Network | Boy King Tut';
----
-<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>{title}</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>NobodyKnows AI</title>
 <style is:global>
 *{box-sizing:border-box}body{margin:0;background:#060d13;color:#e7f6ff;font:15px system-ui;display:flex;flex-direction:column;min-height:100dvh}
 header,footer,nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 4vw;border-bottom:1px solid #20343f;background:#0b141c}
@@ -14,16 +10,17 @@ nav{justify-content:center;background:#09121b;border-top:1px solid #223842}
 small,#orbitHint,footer{color:#a5bec9;font-size:13px}footer{justify-content:center}
 #activityLabel{color:#91ebd7;min-width:170px;font-size:13px}#find{width:155px}
 #hz{color:#91ebd7;font:13px monospace}#picked{position:absolute;bottom:6px;left:12px;color:#f3cc8d;pointer-events:none}
-@media(max-width:720px){header,nav,footer{padding:10px;gap:6px}body{font-size:12px}button,input{padding:9px}h1{margin-left:4px}#orbitHint{display:none}#find{width:115px}main{min-height:390px}footer{font-size:12px}}
+@media(max-width:720px){header,nav,footer{padding:10px;gap:6px}body{font-size:12px}button,input{padding:9px}h1{margin-left:4px}#orbitHint{display:none}#find{width:115px}main{min-height:330px}footer{font-size:12px}}
 </style></head><body>
-<header><a href="https://boykingtut.com/">𓂀 BOY KING TUT</a><h1>NobodyKnows AI</h1><small><span id="source">PUBLIC FEED</span></small><span id=activityLabel></span><span id=hz></span></header>
-<main data-feed={feedURL} id="viewer"><canvas id=mesh></canvas><canvas id=map aria-label="Animated network of topics"></canvas><span id=dotName hidden></span><span id=picked>Select a topic · Demo plays sample pulses</span></main>
-<nav><input id=find placeholder="Find a topic" aria-label="Find a topic" /><button id="demo" aria-pressed="false">Demo off</button><button id=fib class=on>Fibonacci</button><button id=motion>Pause</button><button id=tones>Sound off</button><button id=less aria-label="Zoom out">−</button><button id=more aria-label="Zoom in">+</button><button id=fit>Reset</button><button id=full>Fullscreen</button><span id=orbitHint>Ctrl + move · 360°</span></nav>
+<header><a href="/#network">𓂀 BOY KING TUT</a><h1>NobodyKnows AI</h1><small><span id="source">TOPIC MAP</span></small><span id=activityLabel></span><span id=hz></span></header>
+<main data-feed="https://nobodyknows-ai.33alienguru.workers.dev/latest" id="viewer"><canvas id=mesh></canvas><canvas id=map aria-label="Animated network of topics"></canvas><span id=dotName hidden></span><span id=picked>Select a topic · Demo plays sample pulses</span></main>
+<nav><input id=find placeholder="Find a topic" aria-label="Find a topic" /><button id="demo" aria-pressed="false">Demo off</button><button id=fib aria-pressed=false>Fibonacci</button><button id=motion>Pause</button><button id=tones>Sound off</button><button id=less aria-label="Zoom out">−</button><button id=more aria-label="Zoom in">+</button><button id=fit>Reset</button><button id=full>Fullscreen</button><span id=orbitHint>Ctrl + move · 360°</span></nav>
 <footer><b>Community Grow · simulation</b><span id=feed>Checking public readings…</span></footer>
 <script is:inline>
 (()=>{
 const $=id=>document.getElementById(id)
 let custom=[{uid:'garden',name:'Community Grow',names:['Solar','Water','Trays'],states:['Listening','Listening','Listening'],counts:[0,0,0]},{uid:'stars',name:'StarGate',names:['Origin','Journey','Discovery'],states:['Listening','Listening','Listening'],counts:[0,0,0]}]
+custom.push(...[['Markets & Rewards','Markets','Rewards','Updates'],['Earthquake-Monitor','Alerts']].map(([name,...names])=>({uid:name,name,names,states:names.map(()=>'Topic'),counts:names.map(()=>0)})))
 let S,C={fish1:'George',fish2:'Fish 02',tank:'Aquarium',tray:'Tray'},view='Memory',timer,scale=1,ox=0,oy=0,nodes=[],drag;
 const groups=[
 ['English',305,126,'#79e2ce','Dictionary|Grammar|Synonyms|Meaning|Writing|Languages'],
@@ -98,7 +95,7 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden){sync();clock=requestAnimationFrame(animate)}
 })
 clock=requestAnimationFrame(animate)
-let rings=true
+let rings=false
 const order=[0,1,6,7,5,4,3,2]
 $('fib').onclick=()=>{
  rings=!rings;$('fib').classList.toggle('on',rings);$('fib').setAttribute('aria-pressed',rings)
@@ -234,14 +231,14 @@ function draw(){
  let canvas=$('map'),w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,2)
  if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){
  canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
- const tall=h>w*1.1,cols=Math.ceil(custom.length/3),pad=!tall&&cols?w*cols/(cols+2.65):0
- let ctx=canvas.getContext('2d'),f=(rings?Math.min((w-pad)/800,h/810):Math.min((w-pad)/980,h/740))*scale
+ const pad=0
+ let ctx=canvas.getContext('2d'),f=Math.min(w/(rings?790:985),h/(rings?830:790))*scale*(custom.length?.83:1)
  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h);ctx.lineWidth=1;ctx.globalAlpha=1;nodes=[]
  const theta=phase*.035-Math.PI*.625
  function project(x,y,z){
  const vec=basis.map(v=>v[0]*(x-458)+v[1]*(y-354)+v[2]*z)
  const depth=vec[2],k=1350/(1350-depth)
- return {x:(vec[0]*k-(rings?0:32))*f+(w-pad)/2+ox,y:(vec[1]*k-(rings?0:16))*f+h*(tall?.36:.5)+oy,depth,k}}
+ return {x:(vec[0]*k-(rings?0:32))*f+(w-pad)/2+ox,y:(vec[1]*k-(rings?0:16))*f+h/2+oy,depth,k}}
  function node(t,x,y,color,size,page,z=0){
  let seed=nodes.length*2.399,amp=size>10?5:size>5?10:14
  if(!rings||size<6){x+=amp*Math.sin(phase*.63+seed)+3*Math.cos(phase*1.37+seed*2)
@@ -265,12 +262,16 @@ function draw(){
  hubs.forEach((n,i)=>edge(n,hubs[(i+1)%order.length]));edge(hubs[6],hubs[7],'#79eaca')
  // Independent drift, with the same pan and scale as the network.
  custom.forEach((v,i)=>{
- const col=Math.floor(i/3),row=i%3,total=Math.min(3,custom.length-col*3)
- const radius=Math.max(26,Math.min((w-30)/(2*(cols+2.65)),(h-150)/(2.6*Math.min(3,custom.length)),114))*scale
+ // Follow an irregular perimeter without locking the groups into fixed rows.
  const seed=Array.from(v.uid).reduce((s,ch)=>(s*31+ch.charCodeAt(0))%65521,1)*.017+i*2.4
  const t=phase*(.62+.08*Math.cos(seed))
- const x=w/2+ox+(tall?(i-.5)*w*.49:((w/2-pad)+pad*(col+.5)/cols))*scale+radius*(.24*Math.sin(t+seed)+.09*Math.sin(t*1.79+seed*4)-.1)
- const y=h/2+oy+(tall?h*.29*scale:(row-(total-1)/2)*radius*2.58)+radius*(.29*Math.sin(.83*t+2*seed)+.08*Math.cos(1.68*t+seed))
+ const unit=Math.min(w,h)
+ const radius=Math.min(118,unit*.119)*scale
+ const angle=i*2*Math.PI/custom.length-.8+phase*.119+.13*Math.sin(.65*t+seed)
+ const rx=(w*.49-radius/scale-10)*scale
+ const ry=Math.max(50,h*.5-radius/scale-65)*scale
+ const x=w/2+ox+rx*Math.cos(angle)*(.95+.05*Math.sin(t+seed))+radius*.1*Math.sin(1.7*t)
+ const y=h/2+oy+ry*Math.sin(angle)*(.94+.06*Math.cos(t*1.32+seed))+radius*.12*Math.cos(t*1.81+seed)
  const color=['#c1a7ff','#7ce9db','#ffbf8a','#93c9ff'][i%4]
  const page='discord/'+v.uid
  const hub={x,y,page,t:v.name,size:8+Math.sin(t+seed)*.6,color,depth:500,children:[],sat:true}
@@ -279,8 +280,8 @@ function draw(){
  const count=v.states.length
  v.states.forEach((state,j)=>{
  const p=seed+j*2.399963
- const a=p+.32*Math.sin(t*.68+seed)+.15*Math.cos(t*1.35+p)
- const dist=radius*(.34+.46*Math.sqrt((j+1)/count)+.08*Math.sin(t*1.3+p))
+ const a=p+.58*Math.sin(t*.68+seed)+.35*Math.cos(t*1.35+j*7.17)+phase*.055
+ const dist=radius*(.26+.49*((j*17.31+7)%23)/23+.18*Math.sin(t*(.7+j*.027)+j*13.41+seed))
  const cx=x+dist*Math.cos(a)+radius*.045*Math.sin(2*t+p)
  const cy=y+dist*Math.sin(a)+radius*.065*Math.cos(1.6*t-p)
  const child={x:cx,y:cy,depth:510,color:state==='Listening'?'#70f6be':color,size:count>16?3:4,page,t:v.names?.[j]||'Channel '+(j+1),channel:j}
@@ -303,7 +304,7 @@ function draw(){
  if(n.channel!==undefined&&custom.find(v=>'discord/'+v.uid===n.page)?.states.length>8&&scale<1.8&&!(query&&t.toLowerCase().includes(query)))continue
  ctx.globalAlpha=query&&!t.toLowerCase().includes(query)?.19:1
 
- if(t===view){ctx.strokeStyle=color;ctx.beginPath();ctx.arc(x,y,15,0,7);ctx.stroke()}
+
  ctx.font=(size>5?'bold ':'')+Math.max(10,Math.min(19,(size>5?17:13)*f))+'px Arial'
  ctx.textBaseline='middle';let txt=t.length>22&&n!==center?t.slice(0,20)+'…':t
  n.left=x+size+5;n.right=n.left+ctx.measureText(txt).width
@@ -386,12 +387,12 @@ $('demo').onclick=()=>{
  $('demo').textContent=sampleMode?'Demo on':'Demo off'
  $('demo').classList.toggle('on',sampleMode)
  $('demo').setAttribute('aria-pressed',String(sampleMode))
- $('source').textContent=sampleMode?'DEMO PULSES':'PUBLIC FEED'
+ $('source').textContent=sampleMode?'DEMO PULSES':'TOPIC MAP'
  packets=[];clearPings();nextSound=0;draw();demo()
 }
 function demo(){
  if(!sampleMode||document.hidden||!moving)return
- const i=index++%10,j=i<8?Math.floor(Math.random()*groups[i][4].split('|').length):index%3
+ const i=index++%(8+custom.length),j=i<8?Math.floor(Math.random()*groups[i][4].split('|').length):index%custom[i-8].names.length
  queuePulse(i,j,'Demo · '+(i<8?groups[i][0]:custom[i-8].name),index%3!==0)
 }
 function openTab(page,t){
@@ -424,10 +425,12 @@ async function sync(){
   else for(const k of changed)queuePulse(8,['solar','water','trays'].indexOf(k),'Feed · '+k,true)
  }
  previous=d
- $('feed').textContent=(fresh?'Latest':'Last known')+' · '+new Date(d.received).toLocaleString()+' · '+d.trays+' trays  /  '+d.solar.toFixed(1)+' kW  /  '+Math.round(d.water).toLocaleString()+' gal'
+ $('feed').textContent=(fresh?'Updated':'Last known')+' · '+new Date(d.received).toLocaleString()+' · '+d.trays+' trays  /  '+d.solar.toFixed(1)+' kW  /  '+Math.round(d.water).toLocaleString()+' gal'
  }catch{$('feed').textContent='Public readings unavailable · try Demo'}
  finally{busy=false}
 }
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';draw()})
+new ResizeObserver(draw).observe($('viewer'))
 draw();demo();sync();setInterval(sync,60000);setInterval(demo,2100)
 })();
 </script></body></html>
