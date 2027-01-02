@@ -1,0 +1,201 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>BTC Signal Tree · NobodyKnows AI | Boy King Tut</title>
+<style is:global>
+*{box-sizing:border-box}body{margin:0;color:#eff6ff;background:#030710;font:14px system-ui;color-scheme:dark}
+main{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 50% 48%,#102239 0,#060d1b 47%,#02050d 90%)}
+header,footer,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{padding:16px 2vw;background:#070e18df;border-bottom:1px solid #243042;justify-content:space-between}
+footer{border:0;border-top:1px solid #243042}a,button{font:600 13px system-ui;border:1px solid #304157;border-radius:9px;background:#101b2b;color:#eef6ff;padding:10px 14px;text-decoration:none;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{background:#143634;color:#89ffe5;border-color:#62dabb}
+.gold{color:#ffc66e;background:#241c12;border-color:#795532}
+strong{font-size:18px}small,#status{color:#a9bbce;font-size:12px}#status{color:#ffd388}
+section{position:relative;min-height:0}canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+dialog{width:min(580px,96vw);max-height:85dvh;background:#091321;border:1px solid #2d455f;border-radius:20px;padding:22px}
+dialog::backdrop{background:#01060bc9;backdrop-filter:blur(7px)}dialog .row{justify-content:space-between}
+article{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:14px 2px;border-top:1px solid #253344;font-variant-numeric:tabular-nums}article small{grid-column:1/-1}p{line-height:1.55;color:#bdcddd}
+@media(max-width:740px){header,footer{padding:9px;gap:6px}a,button{font-size:12px;padding:8px}nav,.row{gap:5px}strong{font-size:14px}footer small{font-size:10px}header .row{width:100%;justify-content:space-between}nav{margin:auto}}
+</style>
+</head>
+<body>
+<main id="stage">
+<header><div class="row"><a class="gold" href="/#network">← Back</a><strong>NobodyKnows AI</strong></div><span id="status" role="status">Sample data · Checking feed</span><button id="history">BTC history ↗</button></header>
+<section><canvas aria-label="BTC signal tree. Select a branch for recent records or use BTC history."></canvas></section>
+<footer><small>Created by Boy King Tut Spark himself.</small><nav><button id="pause">Pause</button><button id="sound">Sound off</button><button id="fit">Fit</button><button id="full">Full screen</button></nav><small>Drag to rotate · Scroll to zoom</small></footer>
+<dialog id="pop"><div class="row"><strong>BTC signal history</strong><button id="exit">Close</button></div><p id="summary"></p><nav id="filters"></nav><p id="caption"></p><div id="rows"></div></dialog>
+</main>
+<script is:inline>
+(()=>{
+const $=id=>document.getElementById(id),c=document.querySelector('canvas'),ctx=c.getContext('2d')
+let nodes=[],snapshot,btcView=true,zoom=1,yaw=0,pitch=0,t=0,prev=0,stream=[],fadeAt=Infinity,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,ac,sound=false,drag,filter='ALL',received=false
+const sample={day:'Sample',total:6,swaps:3,volume:18300,BUY:{count:3,volume:8300},SELL:{count:3,volume:10000},rows:['SELL','BUY','BUY','SELL','SELL','BUY'].map((side,i)=>({side,volume:[4600,2400,3000,2300,3100,2900][i],price:46645.2+i*35,at:1798907675-i*124,swap:[0,2,4].includes(i)}))}
+sample.latest=sample.rows[0]
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
+function switchTree(){location.assign('/#network')}
+function tone(hz=240+Math.random()*470){
+ if(!sound||paused)return
+ const o=ac.createOscillator(),g=ac.createGain(),start=ac.currentTime
+ o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(hz*1.28,start+.17)
+ g.gain.value=.0001;g.gain.exponentialRampToValueAtTime(.025,start+.025);g.gain.exponentialRampToValueAtTime(.0001,start+.33)
+ o.connect(g).connect(ac.destination);o.start();o.stop(start+.35)
+}
+function historyView(day,before,side='ALL'){
+ filter=side
+ const b=snapshot.btc
+ $('summary').textContent=$('status').textContent+' · '+b.day+' · '+b.total+' signals · '+b.swaps+' swaps · '+money(b.volume)
+ $('caption').textContent='Latest '+b.rows.length+' records for this day. A swap means the signal changed direction. Prices are from alerts.'
+ $('rows').replaceChildren()
+ for(const btn of $('filters').children)btn.setAttribute('aria-pressed',String(btn.textContent===side))
+ for(const x of b.rows.filter(x=>side==='ALL'||side===x.side||side==='SWAP'&&x.swap)){
+ const a=document.createElement('article')
+ for(const text of [x.side+(x.swap?' ↔':''),money(x.price),money(x.volume)]){const el=document.createElement('span');el.textContent=text;a.append(el)}
+ a.firstChild.style.color=x.side==='BUY'?'#62f7bd':'#ff8398'
+ const time=document.createElement('small');time.textContent=new Date(x.at*1000).toLocaleString()+' · BTC price / volume';a.append(time);$('rows').append(a)
+ }
+ if(!$('rows').children.length)$('rows').textContent='No matching signals.'
+ if(!$('pop').open)$('pop').showModal()
+}
+for(const key of ['ALL','BUY','SELL','SWAP']){const el=document.createElement('button');el.textContent=key;el.onclick=()=>historyView(null,null,key);$('filters').append(el)}
+$('history').onclick=()=>historyView();$('exit').onclick=()=>$('pop').close()
+$('pause').textContent=paused?'Resume':'Pause'
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'}
+$('sound').onclick=async()=>{ac??=new AudioContext();await ac.resume();sound=!sound;$('sound').textContent=sound?'Sound on':'Sound off';tone()}
+$('fit').onclick=()=>{zoom=1;yaw=pitch=0}
+$('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else if($('stage').requestFullscreen)await $('stage').requestFullscreen()}
+if(!document.fullscreenEnabled)$('full').hidden=true
+document.onfullscreenchange=()=>$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen'
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];c.setPointerCapture(e.pointerId)}
+c.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.009;pitch=drag[3]+(e.clientY-drag[1])*.009}}
+c.onpointercancel=()=>drag=null
+c.onpointerup=e=>{const start=drag;drag=null;if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)return
+const r=c.getBoundingClientRect();nodes.find(n=>Math.hypot(e.clientX-r.left-n.X,e.clientY-r.top-n.Y)<Math.max(21,n.r*Math.sqrt(zoom)))?.action()}
+c.onwheel=e=>{e.preventDefault();zoom=Math.max(.45,Math.min(3,zoom*Math.exp(-e.deltaY*.001)))}
+function build(s){
+ const old=new Map(nodes.map(n=>[n.i+n.name,n.r]));nodes=[]
+ function add(name,color,x,y,z,r,parent,detail=''){let a={name,color,x,y,z,r,parent,detail,i:nodes.length};a.target=r;a.r=old.get(a.i+name)??r;nodes.push(a);return a}
+ if(btcView){
+   const b=s.btc,l=b.latest,usd=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD'})
+   const root=add('BTC','#ffb338',0,0,0,36,null,b.total.toLocaleString()+(b.total===1?' signal today':' signals today'))
+   root.action=()=>switchTree(false)
+   function branch(name,col,x,y,r,parent,detail,filter='ALL'){
+     const n=add(name,col,x,y,.09*Math.sin(nodes.length),r,parent,detail)
+     n.action=()=>historyView(snapshot.btc.day,undefined,filter)
+     return n
+   }
+   for(const [side,dir,col] of [['BUY',-1,'#45f6ad'],['SELL',1,'#ff597f']]){
+     const v=b[side]
+     const n=branch(side,col,dir*.47,-.06,16+Math.min(17,2*Math.log2(v.count+1)),root,v.count.toLocaleString()+(v.count===1?' signal':' signals'),side)
+     n.signal=side
+     branch(side==='BUY'?'Buy volume':'Sell volume',col,dir*.81,-.46,13,n,usd(v.volume),side)
+     branch('Share of signals',col,dir*.81,.32,10,n,b.total?(100*v.count/b.total).toFixed(1)+'%':'—',side)
+   }
+   const latest=branch('Latest '+(l?.side||'signal'),l?(l.side==='BUY'?'#45f6ad':'#ff597f'):'#aaccee',0,-.69,19,root,l?usd(l.price)+(c.clientWidth<600?'':' · '+new Date(l.at*1000).toLocaleTimeString()):'Waiting')
+   latest.action=()=>historyView('all')
+   branch('Swaps','#bd91ff',-.245,.56,18,root,String(b.swaps),'SWAP').signal='SWAP'
+   branch('Total volume','#56ceff',.245,.56,18,root,usd(b.volume))
+   return
+ }
+}
+function dot(x,y,r,col){
+ let g=ctx.createRadialGradient(x,y,0,x,y,r*3.3);g.addColorStop(0,col);g.addColorStop(.28,col+'66');g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.fillRect(x-r*3.3,y-r*3.3,r*6.6,r*6.6)
+ g=ctx.createRadialGradient(x-r*.33,y-r*.4,0,x,y,r);g.addColorStop(0,'white');g.addColorStop(.3,col);g.addColorStop(.85,col+'88');g.addColorStop(1,'#ffffffcf');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()
+}
+function frame(ms){
+ requestAnimationFrame(frame);if(ms-prev<30)return;const oldTime=t;if(!paused)t+=Math.min(.06,(ms-prev)/1000);prev=ms
+ let w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio,2),k=Math.min(w,h)*.425*zoom
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
+ for(let i=0;i<340;i++){ctx.fillStyle='rgba(136,202,255,'+(.19+.13*Math.sin(i+t))+')';ctx.fillRect((i*133.43)%w,(i*i*13.71)%h,1.3,1.3)}
+ if(!nodes.length){dot(w/2,h/2,31+Math.sin(t)*2,'#48deff');ctx.textAlign='center';ctx.fillStyle='white';ctx.font='bold 24px Georgia';ctx.fillText('NobodyKnows AI',w/2,h/2+68);return}
+ for(let n of nodes){
+ n.r+=(n.target-n.r)*.06
+ let i=n.i,x=n.x+.055*Math.sin(t*.58+i*7),y=n.y+.058*Math.cos(t*.41+i*9),z=n.z+.12*Math.sin(t*.52+i),Z=x*Math.sin(yaw)+z*Math.cos(yaw)
+ n.X=w/2+k*(x*Math.cos(yaw)-z*Math.sin(yaw));n.Y=h/2+k*(y*Math.cos(pitch)-Z*Math.sin(pitch))
+ if(btcView){
+  const dx=n.x+.016*Math.sin(t*.62+i),dy=n.y+.018*Math.cos(t*.52+i)
+  n.X=w/2+Math.min(w*.45,h*.78)*zoom*(dx*Math.cos(yaw)-z*Math.sin(yaw))
+  n.Y=h*.46+h*.411*zoom*(dy*Math.cos(pitch)-Z*Math.sin(pitch))
+ }
+ if(w<600&&zoom===1&&yaw===0&&pitch===0){
+  const layout=[[.5,.41],[.22,.32],[.19,.12],[.18,.58],[.78,.32],[.81,.12],[.82,.58],[.5,.106],[.27,.76],[.73,.76]][i]
+  n.X=w*layout[0]+Math.sin(t+i)*3;n.Y=h*layout[1]+Math.cos(t+i)*3
+ }
+ let p=n.parent;if(!p)continue
+ let a=p.X,b=p.Y,u=n.X,v=n.Y,m=(a+u)/2+25*Math.cos(i+t*.5),l=(b+v)/2+32*Math.sin(i+t*.6)
+ if(btcView){
+   m=a+(u-a)*.66;l=b+(v-b)*.23+Math.sin(i+t*.63)*16
+   n.curve=[m,l]
+   ctx.save();ctx.shadowColor=n.color;ctx.shadowBlur=9
+   for(let strand=-2;strand<=2;strand++){
+    const offset=strand*(7+3*Math.sin(i+t))
+    ctx.lineWidth=strand?.8:1.65;ctx.strokeStyle=n.color+(strand?'68':'de')
+    ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(m+offset,l-offset,u,v);ctx.stroke()
+   }
+   ctx.restore()
+ }else if(n.member){
+   m=(a+u)/2;l=(b+v)/2
+   ctx.save();ctx.strokeStyle='#73ffdb';ctx.shadowColor='#47ffd1';ctx.shadowBlur=7;ctx.lineWidth=1.55
+   ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(u,v);ctx.stroke();ctx.restore()
+ }else for(let j=-1;j<=1;j++){ctx.strokeStyle=n.color+(j?'38':'bb');ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(m+j*11,l-j*9,u,v);ctx.stroke()}
+ const speed=.16+i%5*.035,phase=t*speed+i*.34
+ if(!paused&&Math.floor(phase)>Math.floor(phase-(t-oldTime)*speed))tone()
+ let f=phase%1,o=1-f;dot(o*o*a+2*f*o*m+f*f*u,o*o*b+2*f*o*l+f*f*v,n.member?3.6:2.2,n.color)
+ }
+ drawSignals(ms);for(let n of nodes)dot(n.X,n.Y,n.r*Math.sqrt(zoom),n.color)
+ if(btcView){
+ const root=nodes[0];ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.round(36*Math.sqrt(zoom))+'px Segoe UI';ctx.fillStyle='#623104';ctx.fillText('₿',root.X,root.Y);ctx.restore()
+ }
+ ctx.globalAlpha=Math.max(0,Math.min(1,(fadeAt+350-ms)/350));if(!ctx.globalAlpha){ctx.globalAlpha=1;return}
+ let taken=[]
+ for(let n of [...nodes].sort((a,b)=>Number(!b.parent)-Number(!a.parent)||Number(!!b.member)-Number(!!a.member)||b.r-a.r)){
+ let y=n.Y+n.r*Math.sqrt(zoom)+18,txt=n.name.slice(0,32),big=!n.parent||!n.parent.parent
+ ctx.font=w<580?'bold 12px system-ui':big?'bold '+(n.parent?17:23)+'px Georgia':'12px Segoe UI, sans-serif'
+ let half=Math.max(ctx.measureText(txt).width,n.detail.length*6.65)/2+5,x=Math.max(half,Math.min(w-half,n.X))
+ const free=v=>v>16&&v<h-17&&!taken.some(([a,b,r])=>Math.abs(a-x)<half+r&&Math.abs(b-v)<36)
+ if(n.member)y=[y,n.Y-n.r*Math.sqrt(zoom)-28,y+40,y-80].find(free)??y
+ else if(!free(y))continue
+ taken.push([x,y,half]);ctx.textAlign='center';ctx.strokeStyle='#060d19';ctx.lineWidth=4;ctx.strokeText(txt,x,y);ctx.fillStyle='white';ctx.fillText(txt,x,y);ctx.lineWidth=1
+ ctx.font='11px monospace';ctx.fillStyle=n.color;ctx.fillText(n.detail,x,y+15)
+ }
+ ctx.globalAlpha=1
+}
+requestAnimationFrame(frame)
+function drawSignals(ms){
+ stream=stream.filter(s=>ms-s.start<1400)
+ for(const p of stream){
+  let n=nodes.find(x=>x.signal===(btcView?p.side:'BTC'))
+  if(btcView){
+    for(const v of [n,p.swap&&nodes.find(x=>x.signal==='SWAP')]){
+     if(!v?.curve)continue
+     let f=(ms-p.start)/1400,o=1-f
+     dot(o*o*v.parent.X+2*o*f*v.curve[0]+f*f*v.X,o*o*v.parent.Y+2*o*f*v.curve[1]+f*f*v.Y,6,v.color)
+    }
+    continue
+  }
+  if(n&&n.parent){let f=(ms-p.start)/1400;dot(n.parent.X*(1-f)+n.X*f,n.parent.Y*(1-f)+n.Y*f,6,p.swap?'#ffcb58':p.side==='BUY'?'#42ff98':'#ff617a')}
+ }
+}
+
+function display(b){snapshot={btc:b};build(snapshot);if($('pop').open)historyView(null,null,filter)}
+display(sample)
+async function load(){
+ try{
+ const response=await fetch('https://ai.boykingtut.com/public/btc.json',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(9000)})
+ if(!response.ok)throw Error()
+ const b=await response.json()
+ if(!b.BUY||!b.SELL||!Array.isArray(b.rows)||!Number.isFinite(b.total))throw Error()
+ const last=snapshot.btc.latest
+ if(received&&b.latest&&b.latest.at!==last?.at){stream.push({...b.latest,start:performance.now()});tone()}
+ $('status').textContent=(b.connected?'Discord connected':'Last recorded data')+' · '+b.day
+ display(b);received=true
+ }catch{$('status').textContent=received?'Offline · Last received data':'Sample data · Feed unavailable';if($('pop').open)historyView(null,null,filter)}
+ setTimeout(load,60000)
+}
+load()
+})()
+</script>
+</body></html>
